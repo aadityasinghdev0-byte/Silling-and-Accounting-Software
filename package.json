@@ -1,0 +1,23 @@
+{
+  "name": "radhemai-stationery",
+  "version": "1.0.0",
+  "description": "Radhemai - Stationery Shop Management System for Nepal",
+  "main": "main.js",
+  "scripts": {
+    "start": "node server.js & electron .",
+    "build": "npx electron-packager . \"Radhemai Stationery\" --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.10.0",
+    "better-sqlite3": "^9.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.3",
+    "lucide-react": "^0.344.0",
+    "recharts": "^2.12.2"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-packager": "^17.1.2",
+    "prisma": "^5.10.0"
+  }
+}

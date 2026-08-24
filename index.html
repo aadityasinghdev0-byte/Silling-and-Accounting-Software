@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radhemai Stationery Billing & Accounting Software</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printReceipt, #printReceipt * { visibility: visible; }
+      #printReceipt { position: absolute; left: 0; top: 0; width: 80mm; padding: 10px; font-family: monospace; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#121214] text-gray-200 font-sans min-h-screen flex flex-col md:flex-row">
+
+  <!-- Sidebar Navigation -->
+  <aside class="w-full md:w-64 bg-[#18181b] border-b md:border-r border-gray-800 p-4 flex flex-col justify-between no-print">
+    <div>
+      <div class="flex items-center gap-3 px-2 mb-6">
+        <div class="w-9 h-9 bg-emerald-600 rounded-lg flex items-center justify-center font-bold text-white text-lg">R</div>
+        <div>
+          <h2 class="font-bold text-white text-base">Radhemai Stationery</h2>
+          <span class="text-xs text-emerald-400 font-medium">Nepal Business Edition</span>
+        </div>
+      </div>
+      <nav class="space-y-1">
+        <button onclick="showTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm bg-emerald-600 text-white font-medium">
+          <i class="fa-solid fa-house w-5"></i> Dashboard
+        </button>
+        <button onclick="showTab('sales')" id="nav-sales" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <i class="fa-solid fa-file-invoice-dollar w-5"></i> Sales / Invoice
+        </button>
+        <button onclick="showTab('sales-history')" id="nav-sales-history" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <i class="fa-solid fa-clock-rotate-left w-5"></i> Sales History
+        </button>
+        <button onclick="showTab('inventory')" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <i class="fa-solid fa-boxes-stacked w-5"></i> Inventory (सामान)
+        </button>
+        <button onclick="showTab('party')" id="nav-party" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <i class="fa-solid fa-users w-5"></i> Customer / Khata
+        </button>
+        <button onclick="showTab('expense')" id="nav-expense" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <i class="fa-solid fa-wallet w-5"></i> Expenses (खर्च)
+        </button>
+      </nav>
+    </div>
+    <div class="border-t border-gray-800 pt-4 mt-6 text-xs text-gray-400">
+      Currency: <span class="text-emerald-400 font-bold">NPR (रु)</span><br>
+      Date: <span>2083-05-07 (B.S.)</span>
+    </div>
+  </aside>
+
+  <!-- Main Work Area -->
+  <main class="flex-1 p-4 md:p-6 overflow-y-auto no-print">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-page space-y-6">
+      <h1 class="text-xl font-bold text-white">व्यापारको अवस्था (Dashboard)</h1>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl">
+          <span class="text-xs text-gray-400">आजको बिक्री (Total Sales)</span>
+          <div class="text-xl font-bold text-emerald-400 mt-1">रु. <span id="dashSales">0.00</span></div>
+        </div>
+        <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl">
+          <span class="text-xs text-gray-400">जम्मा उधारो (Receivables)</span>
+          <div class="text-xl font-bold text-amber-400 mt-1">रु. <span id="dashDue">0.00</span></div>
+        </div>
+        <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl">
+          <span class="text-xs text-gray-400">कुल खर्च (Expenses)</span>
+          <div class="text-xl font-bold text-red-400 mt-1">रु. <span id="dashExpense">0.00</span></div>
+        </div>
+        <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl">
+          <span class="text-xs text-gray-400">स्टकको मूल्य (Stock Value)</span>
+          <div class="text-xl font-bold text-blue-400 mt-1">रु. <span id="dashStock">0.00</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REALTIME SALES & INVOICING -->
+    <section id="tab-sales" class="tab-page hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h1 class="text-xl font-bold text-white" id="salesFormTitle">नयाँ बिल बनाउनुहोस् (Create Invoice)</h1>
+        <button onclick="addSalesRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg">
+          + Add Product Row
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#18181b] border border-gray-800 p-4 rounded-xl text-xs">
+        <div>
+          <label class="text-gray-400 block mb-1">Select Customer/Party</label>
+          <select id="salesParty" class="w-full bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+            <option value="Cash Customer">Cash Customer (नगद ग्राहक)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-gray-400 block mb-1">Invoice No.</label>
+          <input type="text" id="salesInvNo" value="INV-001" class="w-full bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+        </div>
+        <div>
+          <label class="text-gray-400 block mb-1">Invoice Date (B.S.)</label>
+          <input type="text" id="salesInvDate" value="2083-05-07" class="w-full bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+        </div>
+      </div>
+
+      <div class="border border-gray-800 rounded-xl bg-[#18181b] min-h-[250px]">
+        <table class="w-full text-left text-xs min-w-[650px]">
+          <thead class="bg-[#202024] text-gray-400 uppercase border-b border-gray-800">
+            <tr>
+              <th class="p-3">Product Name (Type to Search)</th>
+              <th class="p-3 w-24">Stock Avail</th>
+              <th class="p-3 w-24">Qty</th>
+              <th class="p-3 w-28">Rate (रु)</th>
+              <th class="p-3 w-24">Disc %</th>
+              <th class="p-3 w-28">Total (रु)</th>
+              <th class="p-3 w-12 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">Remarks / Notes</label>
+          <textarea id="salesNotes" rows="3" placeholder="enter note..." class="w-full bg-[#18181b] border border-gray-800 p-3 rounded-xl text-xs outline-none resize-none"></textarea>
+        </div>
+        <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl space-y-3 text-xs">
+          <div class="flex justify-between text-gray-400"><span>Sub Total:</span><span id="salesSubTotal" class="text-white font-bold">रु. 0.00</span></div>
+          <div class="flex justify-between items-center text-gray-400">
+            <label class="flex items-center gap-1"><input type="checkbox" id="salesVat" onchange="calculateSalesTotal()" class="accent-emerald-500"> Add 13% VAT</label>
+            <span id="salesVatAmt" class="text-white">रु. 0.00</span>
+          </div>
+          <div class="flex justify-between text-sm font-bold border-t border-gray-800 pt-2 text-emerald-400">
+            <span>Grand Total:</span><span id="salesGrandTotal">रु. 0.00</span>
+          </div>
+          <div class="pt-2 flex gap-2">
+            <button onclick="completeSale()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-center">
+              <i class="fa-solid fa-print"></i> Save & Print Bill
+            </button>
+            <button onclick="shareWhatsApp()" class="py-2.5 px-4 bg-green-700 hover:bg-green-600 text-white font-bold rounded-lg">
+              <i class="fa-brands fa-whatsapp"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SALES HISTORY -->
+    <section id="tab-sales-history" class="tab-page hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h1 class="text-xl font-bold text-white">बिक्री इतिहास (Sales / Invoice History)</h1>
+      </div>
+
+      <div class="border border-gray-800 rounded-xl overflow-hidden bg-[#18181b]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#202024] text-gray-400 uppercase border-b border-gray-800">
+            <tr>
+              <th class="p-3">Inv No.</th>
+              <th class="p-3">Date</th>
+              <th class="p-3">Customer Name</th>
+              <th class="p-3">Items Count</th>
+              <th class="p-3">Grand Total (रु)</th>
+              <th class="p-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="salesHistoryBody" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: INVENTORY -->
+    <section id="tab-inventory" class="tab-page hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h1 class="text-xl font-bold text-white">स्टक व्यवस्थापन (Inventory)</h1>
+        <button onclick="addInventoryRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg">
+          + Add New Item Row
+        </button>
+      </div>
+
+      <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl space-y-3 text-xs">
+        <h3 class="font-bold text-emerald-400">नयाँ सामान जोड्नुहोस्</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input type="text" id="invName" placeholder="Item Name" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <input type="number" id="invPrice" placeholder="Selling Price (रु)" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <input type="number" id="invStock" placeholder="Stock Qty" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <button onclick="addInventoryItem()" class="bg-emerald-600 hover:bg-emerald-500 font-bold text-white rounded-lg">Add Item</button>
+        </div>
+      </div>
+
+      <div class="border border-gray-800 rounded-xl overflow-hidden bg-[#18181b]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#202024] text-gray-400 uppercase border-b border-gray-800">
+            <tr>
+              <th class="p-3">Product Name (Editable)</th>
+              <th class="p-3 w-36">Price / दर (रु)</th>
+              <th class="p-3 w-36">Stock Quantity</th>
+              <th class="p-3 w-20 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryList" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: PARTIES -->
+    <section id="tab-party" class="tab-page hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h1 class="text-xl font-bold text-white">ग्राहक / खाता (Customer Ledger)</h1>
+        <button onclick="addPartyRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg">
+          + Add New Customer
+        </button>
+      </div>
+
+      <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl space-y-3 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input type="text" id="partyName" placeholder="Customer Name" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <input type="number" id="partyDue" placeholder="Opening Due Balance (रु)" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <button onclick="addParty()" class="bg-emerald-600 hover:bg-emerald-500 font-bold text-white rounded-lg">Add Customer</button>
+        </div>
+      </div>
+
+      <div class="border border-gray-800 rounded-xl overflow-hidden bg-[#18181b]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#202024] text-gray-400 uppercase border-b border-gray-800">
+            <tr>
+              <th class="p-3">Customer Name (Editable)</th>
+              <th class="p-3 w-48">Pending Due / उधारो (रु)</th>
+              <th class="p-3 w-20 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="partyList" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXPENSES -->
+    <section id="tab-expense" class="tab-page hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <h1 class="text-xl font-bold text-white">खर्चको विवरण (Expenses)</h1>
+        <button onclick="addExpenseRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg">
+          + Add Expense Row
+        </button>
+      </div>
+
+      <div class="bg-[#18181b] border border-gray-800 p-4 rounded-xl space-y-3 text-xs">
+        <h3 class="font-bold text-emerald-400">नयाँ खर्च थप्नुहोस्</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input type="text" id="expName" placeholder="Expense Name (e.g. Rent, Salary)" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <input type="number" id="expAmt" placeholder="Amount (रु)" class="bg-[#121214] border border-gray-800 p-2.5 rounded-lg text-white outline-none">
+          <button onclick="addExpense()" class="bg-emerald-600 hover:bg-emerald-500 font-bold text-white rounded-lg">Record Expense</button>
+        </div>
+      </div>
+
+      <div class="border border-gray-800 rounded-xl overflow-hidden bg-[#18181b]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#202024] text-gray-400 uppercase border-b border-gray-800">
+            <tr>
+              <th class="p-3">Expense Title (Editable)</th>
+              <th class="p-3 w-48">Amount / रकम (रु)</th>
+              <th class="p-3 w-20 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expenseList" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RECEIPT CONTAINER FOR THERMAL PRINT -->
+  <div id="printReceipt" class="hidden">
+    <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 5px;">
+      <h3 style="font-size: 14px; font-weight: bold; margin: 0;">कारोबार ERP APP</h3>
+      <p style="margin: 0; font-size: 10px;" id="receiptHeaderInfo"></p>
+    </div>
+    <div id="receiptContent" style="margin-top: 10px; font-size: 11px;"></div>
+    <div style="border-top: 1px dashed #000; margin-top: 10px; padding-top: 5px; text-align: right; font-weight: bold;" id="receiptTotal"></div>
+  </div>
+
+  <script>
+    let store = {
+      salesTotal: parseFloat(localStorage.getItem('k_sales')) || 0,
+      inventory: JSON.parse(localStorage.getItem('k_inventory')) || [
+        { id: 1, name: 'Copy Notebook', price: 120, stock: 50 },
+        { id: 2, name: 'Calculator Citizen', price: 650, stock: 12 },
+        { id: 3, name: 'Gel Pen (Blue)', price: 15, stock: 100 },
+        { id: 4, name: 'A4 Paper Rim', price: 380, stock: 25 }
+      ],
+      parties: JSON.parse(localStorage.getItem('k_parties')) || [
+        { id: 1, name: 'Ramesh Sharma', due: 1500 },
+        { id: 2, name: 'Hari Prasad', due: 4200 }
+      ],
+      expenses: JSON.parse(localStorage.getItem('k_expenses')) || [
+        { id: 1, name: 'Shop Rent', amount: 5000 }
+      ],
+      invoices: JSON.parse(localStorage.getItem('k_invoices')) || []
+    };
+
+    let salesCart = [];
+    let editingInvoiceId = null;
+
+    window.onload = () => {
+      renderInventory();
+      renderParties();
+      renderExpenses();
+      renderSalesHistory();
+      updateDashboard();
+      addSalesRow();
+      generateNextInvNo();
+    };
+
+    function showTab(tabName) {
+      document.querySelectorAll('.tab-page').forEach(page => page.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-emerald-600', 'text-white'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.getElementById(`nav-${tabName}`).classList.add('bg-emerald-600', 'text-white');
+    }
+
+    function generateNextInvNo() {
+      if (!editingInvoiceId) {
+        let count = store.invoices.length + 1;
+        document.getElementById('salesInvNo').value = `INV-${String(count).padStart(3, '0')}`;
+      }
+    }
+
+    function updateDashboard() {
+      let totalSales = store.invoices.reduce((sum, inv) => sum + inv.grandTotal, 0);
+      document.getElementById('dashSales').innerText = totalSales.toFixed(2);
+      
+      let totalStock = store.inventory.reduce((a, b) => a + ((parseFloat(b.price) || 0) * (parseInt(b.stock) || 0)), 0);
+      let totalDue = store.parties.reduce((a, b) => a + (parseFloat(b.due) || 0), 0);
+      let totalExp = store.expenses.reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
+
+      document.getElementById('dashStock').innerText = totalStock.toFixed(2);
+      document.getElementById('dashDue').innerText = totalDue.toFixed(2);
+      document.getElementById('dashExpense').innerText = totalExp.toFixed(2);
+    }
+
+    function addSalesRow() {
+      salesCart.push({ name: '', stock: 0, qty: 1, price: 0, disc: 0 });
+      renderSalesTable();
+    }
+
+    function renderSalesTable() {
+      const tbody = document.getElementById('salesTableBody');
+      tbody.innerHTML = '';
+
+      salesCart.forEach((item, index) => {
+        let total = (item.qty * item.price) * (1 - item.disc / 100);
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-2 relative">
+              <input type="text" value="${item.name}" 
+                oninput="handleInputSearch(${index}, this.value)" 
+                placeholder="Search Product..." 
+                class="w-full bg-[#121214] border border-gray-800 p-2 rounded text-white outline-none focus:border-emerald-500">
+              <div id="suggest-box-${index}" class="absolute left-2 right-2 top-11 bg-[#1c1c21] border border-gray-700 rounded-lg hidden z-30 max-h-40 overflow-y-auto shadow-xl"></div>
+            </td>
+            <td class="p-2">
+              <input type="number" value="${item.stock}" readonly class="w-full bg-[#121214]/50 border border-gray-800 p-2 text-center rounded text-amber-400 font-semibold outline-none">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${item.qty}" min="1"
+                oninput="updateQty(${index}, this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-center rounded text-white outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${item.price}" readonly class="w-full bg-[#121214]/50 border border-gray-800 p-2 text-center rounded text-emerald-400 font-bold outline-none">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${item.disc}" placeholder="0" 
+                oninput="salesCart[${index}].disc=parseFloat(this.value)||0; calculateSalesTotal();" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-center rounded text-white outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2 text-emerald-400 font-bold" id="row-total-${index}">रु. ${total.toFixed(2)}</td>
+            <td class="p-2 text-center">
+              <button onclick="salesCart.splice(${index},1); renderSalesTable();" class="text-red-500 hover:text-red-400">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      calculateSalesTotal();
+    }
+
+    function updateQty(index, val) {
+      let qty = parseFloat(val) || 0;
+      salesCart[index].qty = qty;
+      calculateSalesTotal();
+    }
+
+    function handleInputSearch(rowIndex, text) {
+      salesCart[rowIndex].name = text;
+      const box = document.getElementById(`suggest-box-${rowIndex}`);
+      box.innerHTML = '';
+
+      if (!text.trim()) { box.classList.add('hidden'); return; }
+      const matches = store.inventory.filter(inv => inv.name.toLowerCase().includes(text.toLowerCase()));
+      if (matches.length === 0) { box.classList.add('hidden'); return; }
+
+      matches.forEach(m => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'p-2 hover:bg-emerald-600 hover:text-white cursor-pointer flex justify-between items-center text-xs border-b border-gray-800';
+        itemDiv.innerHTML = `<span>${m.name}</span> <span class="text-emerald-400 font-semibold group-hover:text-white">रु.${m.price} | Stock: ${m.stock}</span>`;
+        itemDiv.onclick = () => selectItemFromSuggest(rowIndex, m);
+        box.appendChild(itemDiv);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function selectItemFromSuggest(rowIndex, item) {
+      salesCart[rowIndex].name = item.name;
+      salesCart[rowIndex].price = item.price;
+      salesCart[rowIndex].stock = item.stock;
+      salesCart[rowIndex].qty = 1;
+
+      renderSalesTable();
+
+      if (rowIndex === salesCart.length - 1) {
+        addSalesRow();
+      }
+    }
+
+    function calculateSalesTotal() {
+      let sub = 0;
+      salesCart.forEach((i, idx) => {
+        let rowTot = (i.qty * i.price) * (1 - i.disc / 100);
+        let cell = document.getElementById(`row-total-${idx}`);
+        if (cell) cell.innerText = `रु. ${rowTot.toFixed(2)}`;
+        sub += rowTot;
+      });
+
+      let isVat = document.getElementById('salesVat').checked;
+      let vat = isVat ? sub * 0.13 : 0;
+      let grand = sub + vat;
+
+      document.getElementById('salesSubTotal').innerText = `रु. ${sub.toFixed(2)}`;
+      document.getElementById('salesVatAmt').innerText = `रु. ${vat.toFixed(2)}`;
+      document.getElementById('salesGrandTotal').innerText = `रु. ${grand.toFixed(2)}`;
+    }
+
+    function completeSale() {
+      let validItems = salesCart.filter(i => i.name.trim() !== '');
+      if (validItems.length === 0) return alert('कम्तीमा एउटा Item राख्नुहोस्!');
+
+      let invNo = document.getElementById('salesInvNo').value;
+      let invDate = document.getElementById('salesInvDate').value;
+      let party = document.getElementById('salesParty').value;
+      let notes = document.getElementById('salesNotes').value;
+      let isVat = document.getElementById('salesVat').checked;
+
+      let sub = validItems.reduce((acc, i) => acc + ((i.qty * i.price) * (1 - i.disc / 100)), 0);
+      let vat = isVat ? sub * 0.13 : 0;
+      let grand = sub + vat;
+
+      validItems.forEach(cartItem => {
+        let invItem = store.inventory.find(i => i.name.toLowerCase() === cartItem.name.toLowerCase());
+        if (invItem) {
+          invItem.stock = Math.max(0, invItem.stock - cartItem.qty);
+        }
+      });
+      saveInv();
+
+      let invoiceData = {
+        id: editingInvoiceId || Date.now(),
+        invNo,
+        date: invDate,
+        party,
+        notes,
+        items: validItems,
+        isVat,
+        subTotal: sub,
+        vatAmt: vat,
+        grandTotal: grand
+      };
+
+      if (editingInvoiceId) {
+        let idx = store.invoices.findIndex(inv => inv.id === editingInvoiceId);
+        if (idx !== -1) store.invoices[idx] = invoiceData;
+        editingInvoiceId = null;
+        document.getElementById('salesFormTitle').innerText = 'नयाँ बिल बनाउनुहोस् (Create Invoice)';
+      } else {
+        store.invoices.push(invoiceData);
+      }
+
+      localStorage.setItem('k_invoices', JSON.stringify(store.invoices));
+      renderSalesHistory();
+      updateDashboard();
+
+      printReceiptHTML(invoiceData);
+
+      salesCart = [];
+      document.getElementById('salesNotes').value = '';
+      document.getElementById('salesVat').checked = false;
+      addSalesRow();
+      generateNextInvNo();
+      alert('बिल सफलतापूर्वक सेभ र प्रिन्ट भयो!');
+    }
+
+    // UPDATE HEADERS HERE FOR BIRGUNJ & PHONE
+    function printReceiptHTML(inv) {
+      let html = '';
+      inv.items.forEach(i => {
+        html += `<div style="display:flex; justify-content:space-between; margin-bottom: 2px;">
+          <span>${i.name} x ${i.qty}</span>
+          <span>रु. ${(i.price * i.qty * (1 - i.disc/100)).toFixed(2)}</span>
+        </div>`;
+      });
+
+      document.getElementById('receiptHeaderInfo').innerText = 
+        `Birgunj, Nepal\nContact No.: +977-9845551728\n----------------------------\nInv: ${inv.invNo} | Date: ${inv.date}\nParty: ${inv.party}`;
+
+      document.getElementById('receiptContent').innerHTML = html;
+      document.getElementById('receiptTotal').innerText = `Grand Total: रु. ${inv.grandTotal.toFixed(2)}`;
+
+      const rc = document.getElementById('printReceipt');
+      rc.classList.remove('hidden');
+      window.print();
+      rc.classList.add('hidden');
+    }
+
+    function renderSalesHistory() {
+      const tbody = document.getElementById('salesHistoryBody');
+      tbody.innerHTML = '';
+
+      if (store.invoices.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">कुनै इनभ्वाइस सेभ गरिएको छैन (No Saved Invoices)</td></tr>`;
+        return;
+      }
+
+      store.invoices.slice().reverse().forEach((inv) => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-3 font-bold text-emerald-400">${inv.invNo}</td>
+            <td class="p-3">${inv.date}</td>
+            <td class="p-3">${inv.party}</td>
+            <td class="p-3">${inv.items.length} Items</td>
+            <td class="p-3 font-bold text-white">रु. ${inv.grandTotal.toFixed(2)}</td>
+            <td class="p-3 text-center space-x-2">
+              <button onclick="viewPrintInvoice(${inv.id})" title="Print Bill" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs">
+                <i class="fa-solid fa-print"></i> Print
+              </button>
+              <button onclick="editInvoice(${inv.id})" title="Edit Invoice" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-xs">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+              <button onclick="deleteInvoice(${inv.id})" title="Delete Invoice" class="px-2 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-xs">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function viewPrintInvoice(id) {
+      let inv = store.invoices.find(i => i.id === id);
+      if (inv) printReceiptHTML(inv);
+    }
+
+    function editInvoice(id) {
+      let inv = store.invoices.find(i => i.id === id);
+      if (!inv) return;
+
+      editingInvoiceId = inv.id;
+      document.getElementById('salesFormTitle').innerText = `बिल सच्याउनुहोस् (Edit Invoice: ${inv.invNo})`;
+      document.getElementById('salesInvNo').value = inv.invNo;
+      document.getElementById('salesInvDate').value = inv.date;
+      document.getElementById('salesParty').value = inv.party;
+      document.getElementById('salesNotes').value = inv.notes || '';
+      document.getElementById('salesVat').checked = inv.isVat || false;
+
+      salesCart = JSON.parse(JSON.stringify(inv.items));
+      renderSalesTable();
+      showTab('sales');
+    }
+
+    function deleteInvoice(id) {
+      if (!confirm('के तपाइँ यो बिल मेट्न चाहनुहुन्छ?')) return;
+      store.invoices = store.invoices.filter(i => i.id !== id);
+      localStorage.setItem('k_invoices', JSON.stringify(store.invoices));
+      renderSalesHistory();
+      updateDashboard();
+    }
+
+    function shareWhatsApp() {
+      let text = "*KAROBAR BILL*\n";
+      salesCart.forEach(i => {
+        if (i.name) text += `• ${i.name} x ${i.qty} = रु.${i.price * i.qty}\n`;
+      });
+      text += `\n*Total:* ${document.getElementById('salesGrandTotal').innerText}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inventoryList');
+      tbody.innerHTML = '';
+      
+      store.inventory.forEach((i, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-2">
+              <input type="text" value="${i.name}" 
+                onchange="updateInventoryField(${index}, 'name', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 rounded text-white outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${i.price}" 
+                onchange="updateInventoryField(${index}, 'price', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-emerald-400 font-bold rounded outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${i.stock}" 
+                onchange="updateInventoryField(${index}, 'stock', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-amber-400 font-semibold rounded outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2 text-center">
+              <button onclick="deleteInventoryItem(${index})" class="text-red-500 hover:text-red-400">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      updateDashboard();
+    }
+
+    function updateInventoryField(index, field, value) {
+      if (field === 'name') store.inventory[index].name = value.trim() || 'Unnamed Item';
+      else if (field === 'price') store.inventory[index].price = parseFloat(value) || 0;
+      else if (field === 'stock') store.inventory[index].stock = parseInt(value) || 0;
+      saveInv();
+    }
+
+    function addInventoryItem() {
+      let name = document.getElementById('invName').value.trim();
+      let price = parseFloat(document.getElementById('invPrice').value) || 0;
+      let stock = parseInt(document.getElementById('invStock').value) || 0;
+      if (!name) return alert('सामानको नाम लेख्नुहोस्!');
+
+      store.inventory.push({ id: Date.now(), name, price, stock });
+      saveInv();
+      document.getElementById('invName').value = '';
+      document.getElementById('invPrice').value = '';
+      document.getElementById('invStock').value = '';
+    }
+
+    function addInventoryRow() {
+      store.inventory.push({ id: Date.now(), name: 'New Item', price: 0, stock: 0 });
+      saveInv();
+    }
+
+    function deleteInventoryItem(index) {
+      store.inventory.splice(index, 1);
+      saveInv();
+    }
+
+    function saveInv() { 
+      localStorage.setItem('k_inventory', JSON.stringify(store.inventory)); 
+      renderInventory(); 
+    }
+
+    function renderParties() {
+      const tbody = document.getElementById('partyList');
+      const select = document.getElementById('salesParty');
+      tbody.innerHTML = '';
+      select.innerHTML = '<option value="Cash Customer">Cash Customer (नगद ग्राहक)</option>';
+
+      store.parties.forEach((p, index) => {
+        select.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-2">
+              <input type="text" value="${p.name}" 
+                onchange="updatePartyField(${index}, 'name', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 rounded text-white outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${p.due}" 
+                onchange="updatePartyField(${index}, 'due', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-amber-400 font-bold rounded outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2 text-center">
+              <button onclick="deleteParty(${index})" class="text-red-500 hover:text-red-400">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      updateDashboard();
+    }
+
+    function updatePartyField(index, field, value) {
+      if (field === 'name') store.parties[index].name = value.trim() || 'Unnamed Customer';
+      else if (field === 'due') store.parties[index].due = parseFloat(value) || 0;
+      saveParties();
+    }
+
+    function addParty() {
+      let name = document.getElementById('partyName').value.trim();
+      let due = parseFloat(document.getElementById('partyDue').value) || 0;
+      if (!name) return alert('ग्राहकको नाम लेख्नुहोस्!');
+
+      store.parties.push({ id: Date.now(), name, due });
+      saveParties();
+      document.getElementById('partyName').value = '';
+      document.getElementById('partyDue').value = '';
+    }
+
+    function addPartyRow() {
+      store.parties.push({ id: Date.now(), name: 'New Customer', due: 0 });
+      saveParties();
+    }
+
+    function deleteParty(index) {
+      store.parties.splice(index, 1);
+      saveParties();
+    }
+
+    function saveParties() {
+      localStorage.setItem('k_parties', JSON.stringify(store.parties));
+      renderParties();
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById('expenseList');
+      tbody.innerHTML = '';
+      
+      store.expenses.forEach((e, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-2">
+              <input type="text" value="${e.name}" 
+                onchange="updateExpenseField(${index}, 'name', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 rounded text-white outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2">
+              <input type="number" value="${e.amount}" 
+                onchange="updateExpenseField(${index}, 'amount', this.value)" 
+                class="w-full bg-[#121214] border border-gray-800 p-2 text-red-400 font-bold rounded outline-none focus:border-emerald-500">
+            </td>
+            <td class="p-2 text-center">
+              <button onclick="deleteExpense(${index})" class="text-red-500 hover:text-red-400">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      updateDashboard();
+    }
+
+    function updateExpenseField(index, field, value) {
+      if (field === 'name') store.expenses[index].name = value.trim() || 'Unnamed Expense';
+      else if (field === 'amount') store.expenses[index].amount = parseFloat(value) || 0;
+      saveExpenses();
+    }
+
+    function addExpense() {
+      let name = document.getElementById('expName').value.trim();
+      let amount = parseFloat(document.getElementById('expAmt').value) || 0;
+      if (!name) return alert('खर्चको विवरण लेख्नुहोस्!');
+
+      store.expenses.push({ id: Date.now(), name, amount });
+      saveExpenses();
+      document.getElementById('expName').value = '';
+      document.getElementById('expAmt').value = '';
+    }
+
+    function addExpenseRow() {
+      store.expenses.push({ id: Date.now(), name: 'New Expense', amount: 0 });
+      saveExpenses();
+    }
+
+    function deleteExpense(index) {
+      store.expenses.splice(index, 1);
+      saveExpenses();
+    }
+
+    function saveExpenses() {
+      localStorage.setItem('k_expenses', JSON.stringify(store.expenses));
+      renderExpenses();
+    }
+  </script>
+</body>
+</html>
